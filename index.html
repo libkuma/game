@@ -547,7 +547,7 @@ body.touch .h-land{display:inline}
   </div>
   <ul id="mList"></ul>
   <div class="m-foot">점수 <b id="mScore">0</b></div>
-  <div class="m-auto"><button id="btnAuto" class="m-auto-btn" type="button" aria-pressed="false"><span id="autoLabel">자동찾기</span> <kbd>F</kbd></button></div>
+  <div class="m-auto"><button id="btnAuto" class="m-auto-btn" type="button" aria-pressed="false"><span id="autoLabel">자동찾기</span> <kbd>E</kbd></button></div>
 </aside>
 <div id="visitCol">
   <div id="visit" class="glass hud">도서관 방문자 수 : <b id="vCount">–</b>명</div>
@@ -555,7 +555,7 @@ body.touch .h-land{display:inline}
 </div>
 <div id="mapbox" class="glass hud"><canvas id="map" width="216" height="168" aria-label="도서관 지도"></canvas></div>
 <div id="hint" class="hud">
-  <span class="h-desk">W·S 이동 · A·D 방향 전환 · Shift 달리기 · 책 클릭 또는 E · 사서 선생님 클릭 · Q 마우스 고정 풀기/다시 고정</span>
+  <span class="h-desk">W·S 이동 · A·D 방향 전환 · Shift 달리기 · 책 클릭 또는 F · E 자동찾기 · 사서 선생님 클릭 · Q 마우스 고정 풀기/다시 고정</span>
   <span class="h-land">방향키로 이동·방향 전환 · 달리기는 ▲와 함께 · 책·사서 선생님을 탭</span>
   <span class="h-touch">왼쪽 아래를 끌어 이동 · 화면을 끌어 둘러보기 · 책·사서 선생님을 탭</span>
 </div>
@@ -589,8 +589,8 @@ body.touch .h-land{display:inline}
       <dt>이동</dt><dd><span class="d-only"><kbd>W</kbd> <kbd>S</kbd> 또는 <kbd>↑</kbd> <kbd>↓</kbd></span><span class="t-only"><span class="t-port">왼쪽 아래를 끌기</span><span class="t-land">왼쪽 방향키 ▲ ▼</span></span></dd>
       <dt>시점</dt><dd><span class="d-only"><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> (마우스 드래그도 가능)</span><span class="t-only"><span class="t-port">화면을 끌기</span><span class="t-land">방향키 ◀ ▶ 또는 화면 끌기</span></span></dd>
       <dt class="d-only">달리기</dt><dd class="d-only"><kbd>Shift</kbd></dd>
-      <dt>책 펼치기</dt><dd><span class="d-only">책을 클릭 또는 <kbd>E</kbd></span><span class="t-only">책을 탭</span></dd>
-      <dt>자동찾기</dt><dd>목록 아래 '자동찾기' 버튼<span class="d-only"> 또는 <kbd>F</kbd></span> (아직 풀지 않은 맨 위 도서 앞으로 이동)</dd>
+      <dt>책 펼치기</dt><dd><span class="d-only">책을 클릭 또는 <kbd>F</kbd></span><span class="t-only">책을 탭</span></dd>
+      <dt>자동찾기</dt><dd>목록 아래 '자동찾기' 버튼<span class="d-only"> 또는 <kbd>E</kbd></span> (아직 풀지 않은 맨 위 도서 앞으로 이동)</dd>
       <dt class="d-only">고정 전환</dt><dd class="d-only"><kbd>Q</kbd> (한 번 누르면 마우스 시점 고정 해제, 다시 누르면 고정)</dd>
       <dt class="d-only">창 모드</dt><dd class="d-only"><kbd>Esc</kbd> 길게 누르기 (전체 화면을 해제하고 창 모드로 전환)</dd>
     </dl>
@@ -1663,7 +1663,7 @@ window.addEventListener('keydown',function(e){
   if(state!=='play')return;
   const k=e.code;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].indexOf(k)>=0){keys.add(k);e.preventDefault();}
-  else if(k==='KeyE'&&!e.repeat){tryInteract(null);}
+  else if(k==='KeyF'&&!e.repeat){tryInteract(null);}
 });
 window.addEventListener('keyup',function(e){keys.delete(e.code);});
 window.addEventListener('blur',function(){keys.clear();resetPad();});
@@ -2584,6 +2584,71 @@ function routeTo(from,to){
   if(!path.length)path=shortestPath(from,to);
   return path;
 }
+/* ---- 부드러운 이동 ---- */
+/* 새로 찾은 길의 첫 점(가까운 격자 칸 중심)으로 되돌아가며 덜컥거리지 않게, 건너뛸 수 있는 점은 지움 */
+function trimPath(path){
+  while(path.length>1&&autoClear(player,path[1]))path.shift();
+  return path;
+}
+/* 꺾이는 모서리를 곡선으로 둥글게 함. 곡선이 서가·책상에 닿으면 더 작게 깎거나 그대로 둠 */
+function roundPath(from,path){
+  const out=[];
+  let prev={x:from.x,z:from.z};
+  for(let i=0;i<path.length;i++){
+    const c=path[i],next=path[i+1];
+    let curve=null;
+    if(next){
+      const l1=Math.hypot(c.x-prev.x,c.z-prev.z),l2=Math.hypot(next.x-c.x,next.z-c.z);
+      for(let r=0.9;r>0.15&&!curve&&l1>0.05&&l2>0.05;r/=2){
+        const r1=Math.min(r,l1),r2=Math.min(r,l2*0.5);
+        const a={x:c.x+(prev.x-c.x)*r1/l1,z:c.z+(prev.z-c.z)*r1/l1};
+        const b={x:c.x+(next.x-c.x)*r2/l2,z:c.z+(next.z-c.z)*r2/l2};
+        const pts=[];
+        for(let n=0;n<=8;n++){
+          const t=n/8,u=1-t;
+          pts.push({x:u*u*a.x+2*u*t*c.x+t*t*b.x,z:u*u*a.z+2*u*t*c.z+t*t*b.z});
+        }
+        if(pts.every(function(q){return !autoBlocked(q.x,q.z);}))curve=pts;
+      }
+    }
+    if(curve){curve.forEach(function(q){out.push(q);});prev=curve[curve.length-1];}
+    else{out.push(c);prev=c;}
+  }
+  return out;
+}
+function smoothRoute(to,ignorePeople){
+  const path=trimPath(ignorePeople?shortestPath(player,to):routeTo(player,to));
+  return roundPath(player,path);
+}
+/* 앞으로 갈 길(약 2.5m)을 방문자가 막았는지 확인 */
+function blockedAhead(path){
+  let a=player,left=2.5;
+  for(let i=0;i<path.length&&left>0;i++){
+    const b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(len/0.15));
+    for(let j=1;j<=n&&len*j/n<=left;j++){
+      const x=a.x+(b.x-a.x)*j/n,z=a.z+(b.z-a.z)*j/n;
+      if(visitors.some(function(v){return Math.hypot(x-v.col.x,z-v.col.z)<v.col.r+0.38;}))return true;
+    }
+    left-=len;a=b;
+  }
+  return false;
+}
+/* 남은 거리 */
+function restLength(path){
+  let len=0,a=player;
+  path.forEach(function(p){len+=Math.hypot(p.x-a.x,p.z-a.z);a=p;});
+  return len;
+}
+/* 길을 따라 dist만큼 앞선 지점: 이곳을 바라보면 시선이 미리, 천천히 돌아감 */
+function pointAhead(path,dist){
+  let a=player;
+  for(let i=0;i<path.length;i++){
+    const b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z);
+    if(len>=dist)return {x:a.x+(b.x-a.x)*dist/len,z:a.z+(b.z-a.z)*dist/len};
+    dist-=len;a=b;
+  }
+  return a;
+}
 /* 책이 꽂힌 서가의 앞쪽(책이 보이는 방향)에서 설 자리 */
 function standSpot(tg){
   const nx=Math.sin(tg.group.rotation.y),nz=Math.cos(tg.group.rotation.y);
@@ -2604,55 +2669,77 @@ function toggleAuto(){
   if(auto){stopAuto();player.vx=player.vz=0;return;}
   const b=BOOKS.find(function(x){return !results[x.id]&&!isLocked(x.id);});
   if(!b){toast('모든 책의 퀴즈를 풀었어요');return;}
-  const tg=targets[b.id],spot=tg&&standSpot(tg),path=spot?routeTo(player,spot):[];
+  const tg=targets[b.id],spot=tg&&standSpot(tg),path=spot?smoothRoute(spot,false):[];
   if(!path.length){toast('이동할 길을 찾지 못했어요');return;}
-  auto={book:b,tg:tg,spot:spot,path:path,arrived:false,time:0,tries:0,px:player.x,pz:player.z};
+  auto={book:b,tg:tg,spot:spot,path:path,arrived:false,speed:0,yawRate:0,total:0,time:0,tries:0,px:player.x,pz:player.z};
   player.vx=player.vz=0;runTime=0;
   setAutoButton(true);
   toast('『'+b.title+'』 앞으로 이동해요');
 }
 /* 매 화면마다 경로를 따라 이동하고, 도착하면 책을 바라봄 */
 function stepAuto(dt){
-  const a=auto,ease=Math.min(1,dt*8);
+  const a=auto;
   player.vx=player.vz=0;
+  /* 시선: 목표 방향으로 갈수록 느려지며, 돌기 시작할 때도 서서히 빨라짐 */
+  function lookTo(yaw,pitch){
+    const diff=Math.atan2(Math.sin(yaw-player.yaw),Math.cos(yaw-player.yaw));
+    const want=Math.max(-3.2,Math.min(3.2,diff*5));
+    a.yawRate+=(want-a.yawRate)*Math.min(1,dt*9);
+    player.yaw+=a.yawRate*dt;
+    player.pitch+=(pitch-player.pitch)*Math.min(1,dt*4);
+    return Math.abs(diff);
+  }
   if(!a.arrived){
-    /* 방문자가 움직이므로 0.5초마다 길을 다시 찾음. 오랫동안 거의 나아가지 못하면 멈춤 */
-    a.time+=dt;
+    /* 0.5초마다 확인: 방문자가 앞을 막았거나 거의 나아가지 못할 때만 길을 다시 찾음 */
+    a.time+=dt;a.total+=dt;
+    /* 방문자를 피해 길을 오가며 너무 오래 걸리면, 방문자를 지나쳐 곧장 감 */
+    if(!a.ghost&&a.total>18){a.ghost=true;const direct=smoothRoute(a.spot,true);if(direct.length)a.path=direct;}
     if(a.time>=0.5){
-      if(Math.hypot(player.x-a.px,player.z-a.pz)<0.4){
+      const stuck=Math.hypot(player.x-a.px,player.z-a.pz)<0.2;   /* 도착 직전에 막힌 경우도 포함 */
+      if(stuck){
         if(a.tries>=3)a.ghost=true;   /* 방문자가 좁은 통로를 막고 있으면 비켜 지나감 */
         if(++a.tries>16){stopAuto();toast('길이 막혀 이동을 멈췄어요. 다시 눌러 주세요',3000);return;}
       }else a.tries=0;
-      a.path=a.ghost?shortestPath(player,a.spot):routeTo(player,a.spot);
+      if(stuck||(!a.ghost&&blockedAhead(a.path))){
+        const fresh=smoothRoute(a.spot,a.ghost);
+        if(fresh.length)a.path=fresh;
+      }
       a.time=0;a.px=player.x;a.pz=player.z;
     }
-    let step=AUTO_SPEED*dt;
+    /* 속도: 서서히 출발하고, 도착이 가까우면 서서히 줄임 */
+    const goal=Math.min(AUTO_SPEED,Math.sqrt(2*3.5*restLength(a.path))+0.25);
+    a.speed=Math.min(goal,a.speed+5*dt);
+    let step=a.speed*dt;
     while(step>0&&a.path.length){
       const p=a.path[0],dx=p.x-player.x,dz=p.z-player.z,d=Math.hypot(dx,dz);
-      if(d>0.05)player.yaw=turnToward(player.yaw,Math.atan2(-dx,-dz),dt*8);
-      if(d<=Math.max(step,0.08)){
+      if(d<=Math.max(step,0.06)){
         if(d<=step){player.x=p.x;player.z=p.z;step-=d;}
         a.path.shift();
       }else{player.x+=dx/d*step;player.z+=dz/d*step;step=0;}
     }
-    player.pitch+=(0-player.pitch)*ease;
-    player.bob+=AUTO_SPEED*dt*2.1;
+    const rest=restLength(a.path);
+    if(rest>0.5){
+      const q=pointAhead(a.path,1.3);
+      lookTo(Math.atan2(-(q.x-player.x),-(q.z-player.z)),0);
+    }else{
+      const dx=a.tg.pos.x-player.x,dz=a.tg.pos.z-player.z;     /* 도착 직전부터 책 쪽으로 돌아봄 */
+      lookTo(Math.atan2(-dx,-dz),Math.atan2(a.tg.pos.y-1.65,Math.hypot(dx,dz)));
+    }
+    player.bob+=a.speed*dt*2.1;
     if(!a.path.length)a.arrived=true;
   }else{
     const dx=a.tg.pos.x-player.x,dz=a.tg.pos.z-player.z;
     const yaw=Math.atan2(-dx,-dz),pitch=Math.atan2(a.tg.pos.y-1.65,Math.hypot(dx,dz));
-    player.yaw=turnToward(player.yaw,yaw,dt*8);
-    player.pitch+=(pitch-player.pitch)*ease;
-    if(Math.abs(Math.atan2(Math.sin(yaw-player.yaw),Math.cos(yaw-player.yaw)))<0.02&&Math.abs(pitch-player.pitch)<0.02){
+    if(lookTo(yaw,pitch)<0.015&&Math.abs(pitch-player.pitch)<0.015){
       player.yaw=yaw;player.pitch=pitch;
       stopAuto();toast('『'+a.book.title+'』 앞에 도착했어요');
     }
   }
 }
 $('btnAuto').addEventListener('click',function(){this.blur();toggleAuto();});
-/* F 키: 마우스 시점을 고정한 채로도 자동찾기를 켜고 끔 */
+/* E 키: 마우스 시점을 고정한 채로도 자동찾기를 켜고 끔 */
 window.addEventListener('keydown',function(e){
-  if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||state!=='play')return;
+  if(e.code!=='KeyE'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||state!=='play')return;
   e.preventDefault();toggleAuto();
 });
 
