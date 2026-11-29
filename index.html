@@ -1643,7 +1643,7 @@ function currentNdc(){
 
 window.addEventListener('keydown',function(e){
   /* Q: 누를 때마다 마우스 시점 고정 해제 ↔ 다시 고정 (e.code라서 한글 입력 상태에서도 동작)
-     다시 고정은 게임 중, 사서 선생님과 대화 중, 추격에 잡혔을 때, 책 퀴즈, 끝 화면에서만 */
+     다시 고정은 게임 중, 사서 선생님과 대화 중, 추격에 잡혔을 때, 게이트 경고, 책 퀴즈, 끝 화면에서만 */
   if(e.code==='KeyQ'){
     if(e.repeat)return;                       /* 길게 눌러도 한 번만 */
     if(document.pointerLockElement){e.preventDefault();document.exitPointerLock();return;}
@@ -1755,8 +1755,8 @@ canvas.addEventListener('click',function(){
   else if(usesVCursor()){const b=vcursorTarget();if(b){b.click();refreshVCursor();}}
 });
 
-/* 가상 커서를 쓰는 상태와 그때 누를 수 있는 창: 사서 선생님 대화, 추격에 잡혔을 때, 책 퀴즈, 끝 화면 */
-const VC_BOX={help:'scold',scold:'scold',quiz:'quiz',end:'end'};
+/* 가상 커서를 쓰는 상태와 그때 누를 수 있는 창: 사서 선생님 대화, 추격에 잡혔을 때, 출입 게이트 경고, 책 퀴즈, 끝 화면 */
+const VC_BOX={help:'scold',scold:'scold',gate:'scold',quiz:'quiz',end:'end'};
 function usesVCursor(){return VC_BOX.hasOwnProperty(state);}
 /* ---- 가상 커서: 마우스를 고정한 채 사서 선생님의 대화창 버튼을 누름 ---- */
 const vcur={x:0,y:0,over:null};
@@ -1965,10 +1965,12 @@ function startGateWarning(){
   resetLibrarian();                       /* 자리에 앉은 상태 */
   state='gate';
   keys.clear();endJoy();resetPad();ptrs.clear();player.vx=player.vz=0;
-  if(document.pointerLockElement)document.exitPointerLock();
+  /* 마우스 고정은 풀지 않음 (고정 전환은 Q). '네' 버튼은 가상 커서로 누름 */
+  centerVCursor();
   tipEl.hidden=true;canvas.style.cursor='default';
   $('toast').classList.remove('show');
   say(GATE_MSG);scoldView('plain');$('scold').hidden=false;
+  refreshVCursor();
   $('btnYes').focus({preventScroll:true});
 }
 function talk(){
@@ -1982,6 +1984,7 @@ $('btnYes').addEventListener('click',function(){
   if(state==='gate'){
     this.blur();
     $('scold').hidden=true;
+    refreshVCursor();
     /* 게이트 앞(도서관 안쪽)으로 돌아와 서가를 바라봄 */
     player.x=0;player.z=GATE.z-1.0;player.yaw=0;player.pitch=0;
     state='play';keys.clear();canvas.style.cursor='grab';
