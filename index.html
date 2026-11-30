@@ -605,7 +605,7 @@ body.touch .h-land{display:inline}
 <div id="mapbox" class="glass hud"><canvas id="map" width="216" height="168" aria-label="도서관 지도"></canvas></div>
 <div id="hint" class="hud">
   <span class="h-desk">W·S 이동 · A·D 방향 전환 · Shift 달리기 · 책 클릭 또는 F · E 자동찾기 · 사서 선생님 클릭 · Q 마우스 고정 풀기/다시 고정</span>
-  <span class="h-land">방향키로 이동·방향 전환 · 빈 곳을 탭하면 방향키 이동 · 달리기는 ▲와 함께 · 책·사서 선생님을 탭</span>
+  <span class="h-land">방향키로 이동·방향 전환 · 달리기는 ▲와 함께 · 책·사서 선생님을 탭</span>
   <span class="h-touch">왼쪽 아래를 끌어 이동 · 화면을 끌어 둘러보기 · 책·사서 선생님을 탭</span>
 </div>
 <div id="joy" aria-hidden="true"><div class="knob"></div></div>
@@ -635,7 +635,7 @@ body.touch .h-land{display:inline}
     <h1>도서관 퀴즈 탐험</h1>
     <p class="lead">서가 사이를 걸어 다니며 반짝이는 책을 찾아보세요. 책을 클릭하면 책이 펼쳐지고, 그 책과 관련된 퀴즈 5문항이 나옵니다. 첫 과제는 000 총류 서가의 『도서관 이용 안내』예요. 이 책을 마치면 나머지 7권이 열리고, 8권을 모두 읽으면 탐험이 끝나요. 나머지 책과 퀴즈는 창을 새로 열거나 ‘새로 시작하기’를 누를 때마다 바뀝니다.</p>
     <dl class="keys">
-      <dt>이동</dt><dd><span class="d-only"><kbd>W</kbd> <kbd>S</kbd> 또는 <kbd>↑</kbd> <kbd>↓</kbd></span><span class="t-only"><span class="t-port">왼쪽 아래를 끌기</span><span class="t-land">방향키 ▲ ▼ (빈 곳을 탭하면 방향키가 옮겨져요)</span></span></dd>
+      <dt>이동</dt><dd><span class="d-only"><kbd>W</kbd> <kbd>S</kbd> 또는 <kbd>↑</kbd> <kbd>↓</kbd></span><span class="t-only"><span class="t-port">왼쪽 아래를 끌기</span><span class="t-land">왼쪽 방향키 ▲ ▼</span></span></dd>
       <dt>시점</dt><dd><span class="d-only"><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> (마우스 드래그도 가능)</span><span class="t-only"><span class="t-port">화면을 끌기</span><span class="t-land">방향키 ◀ ▶ 또는 화면 끌기</span></span></dd>
       <dt class="d-only">달리기</dt><dd class="d-only"><kbd>Shift</kbd></dd>
       <dt>책 펼치기</dt><dd><span class="d-only">책을 클릭 또는 <kbd>F</kbd></span><span class="t-only">책을 탭</span></dd>
@@ -1729,18 +1729,6 @@ function setPad(x,y){
   padEl.firstElementChild.style.transform=x||y?'perspective(300px) rotateX('+(y*12)+'deg) rotateY('+(x*12)+'deg)':'';
 }
 function setRun(v){runHeld=v;runEl.classList.toggle('on',v);}
-/* 빈 곳을 탭하면 방향키를 그 자리로 옮김. 화면 밖이나 달리기 버튼 위로는 가지 않음 */
-function movePad(x,y){
-  if(!padShown()||padId!==null)return;
-  const size=padEl.offsetWidth,half=size/2,gap=6;
-  x=Math.max(half+gap,Math.min(window.innerWidth-half-gap,x));
-  y=Math.max(half+gap,Math.min(window.innerHeight-half-gap,y));
-  const r=runEl.getBoundingClientRect();
-  if(x+half>r.left-gap&&x-half<r.right+gap&&y+half>r.top-gap&&y-half<r.bottom+gap)x=r.left-gap-half;
-  padEl.style.left=(x-half)+'px';padEl.style.top=(y-half)+'px';padEl.style.bottom='auto';
-}
-/* 화면을 돌리면 원래 자리(왼쪽 아래)로 */
-function homePad(){padEl.style.left=padEl.style.top=padEl.style.bottom='';}
 function resetPad(){padId=null;runId=null;setPad(0,0);setRun(false);}
 /* 누른 위치에 따라 8방향 입력 (대각선은 걸으면서 방향 전환) */
 function readPad(e){
@@ -1806,10 +1794,7 @@ function pointerEnd(e){
   if(e.pointerType==='mouse')canvas.style.cursor='grab';
   if(r.role==='joy'){endJoy();return;}
   if(e.type==='pointerup'&&state==='play'&&r.moved<8&&performance.now()-r.t<500){
-    const at=ndcOf(e.clientX,e.clientY);
-    /* 책이나 사서 선생님이 아닌 곳을 탭하면 방향키가 따라옴 */
-    if(r.type==='touch'&&!pick(at)&&!pickLibrarian(at))movePad(e.clientX,e.clientY);
-    tryInteract(at);
+    tryInteract(ndcOf(e.clientX,e.clientY));
   }
 }
 canvas.addEventListener('pointerup',pointerEnd);
@@ -3035,7 +3020,7 @@ window.addEventListener('resize',fitScreen);
 window.addEventListener('orientationchange',function(){setTimeout(fitScreen,300);});
 if(window.matchMedia){
   const mq=matchMedia('(orientation:landscape)');
-  const turned=function(){keys.clear();endJoy();ptrs.clear();resetPad();homePad();};
+  const turned=function(){keys.clear();endJoy();ptrs.clear();resetPad();};
   if(mq.addEventListener)mq.addEventListener('change',turned);
 }
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawSigns);
