@@ -396,6 +396,14 @@ body.touch .chev{padding:5px 10px}
   background:radial-gradient(circle at 35% 30%,#f08a52,#b94f22);color:#fff;border:3px solid rgba(255,255,255,.55);
   padding:0;font:700 max(13px,calc(var(--pad) * .1)) var(--ui);white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.4);cursor:pointer;
 }
+#btnTurn{
+  right:calc(env(safe-area-inset-right,0px) + 18px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 14px + var(--pad) * .4 + 14px);
+  width:calc(var(--pad) * .4);height:calc(var(--pad) * .4);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#5aa9e6,#2a5f9a);color:#fff;border:3px solid rgba(255,255,255,.55);
+  padding:0;font:700 max(13px,calc(var(--pad) * .1)) var(--ui);white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.4);cursor:pointer;
+}
+#btnTurn.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4);filter:brightness(1.25)}
 #btnRun.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4);filter:brightness(1.25)}
 
 body.is-play.touch .ctl{display:block}
@@ -635,6 +643,7 @@ body.touch .h-land{display:inline}
     <span class="pk up">▲</span><span class="pk left">◀</span><span class="pk mid"></span><span class="pk right">▶</span><span class="pk down">▼</span>
   </div>
 </div>
+<button id="btnTurn" class="ctl" type="button" aria-label="뒤돌기">뒤돌기</button>
 <button id="btnRun" class="ctl" type="button" aria-label="달리기 (누르고 있는 동안)">달리기</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1776,6 +1785,13 @@ runEl.addEventListener('pointerdown',function(e){
   padEl.addEventListener(type,function(e){if(e.pointerId===padId){padId=null;setPad(0,0);}});
   runEl.addEventListener(type,function(e){if(e.pointerId===runId){runId=null;setRun(false);}});
 });
+$('btnTurn').addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  if(state!=='play')return;
+  turnLeft=Math.PI;this.classList.add('on');
+});
+['pointerup','pointercancel','pointerleave'].forEach(function(t){$('btnTurn').addEventListener(t,function(){this.classList.remove('on');});});
+$('btnTurn').addEventListener('contextmenu',function(e){e.preventDefault();});
 [padEl,runEl].forEach(function(el){el.addEventListener('contextmenu',function(e){e.preventDefault();});});
 function isRunPressed(){return runHeld||keys.has('ShiftLeft')||keys.has('ShiftRight');}
 
@@ -2468,7 +2484,7 @@ function pushOutVisitors(){
 
 let hoverId=null;
 const tipEl=$('tip');
-let turnLeft=0,padBackHeld=false;   /* 뒤돌기: 남은 회전 각도 */
+let turnLeft=0;   /* 뒤돌기: 남은 회전 각도 */
 function update(dt,t){
   if(auto&&state!=='play')stopAuto();      /* 대화·퀴즈 등이 열리면 자동찾기를 끝냄 */
   if(state==='play'){
@@ -2480,11 +2496,9 @@ function update(dt,t){
     if(keys.has('KeyA')||keys.has('ArrowLeft'))turn-=1;
     turn=Math.max(-1,Math.min(1,turn+pad.x));
     player.yaw-=turn*1.8*dt;
-    /* 컨트롤러 ▼(뒤로가기)는 뒤로 걷지 않고 누를 때마다 뒤를 돎 */
-    if(pad.y<0&&!padBackHeld)turnLeft=Math.PI;
-    padBackHeld=pad.y<0;
+    /* '뒤돌기' 버튼: 누르면 뒤로 180° 돎 */
     if(turnLeft>0){const st=Math.min(turnLeft,dt*7);player.yaw+=st;turnLeft-=st;}
-    mz+=Math.max(0,pad.y);
+    mz+=pad.y;
     mx+=joy.x;mz+=-joy.y;                    /* 세로 화면의 끌기 조작 */
     if(auto){if(mx||mz||turn||turnLeft>0)stopAuto();else stepAuto(dt);}   /* 직접 조작하면 자동찾기를 멈춤 */
     const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
