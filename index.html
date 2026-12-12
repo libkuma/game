@@ -1786,14 +1786,16 @@ canvas.addEventListener('pointermove',function(e){
   const dx=e.clientX-r.x,dy=e.clientY-r.y;r.x=e.clientX;r.y=e.clientY;
   if(r.role==='joy'){setJoy(e.clientX-joyO.x,e.clientY-joyO.y);return;}
   r.moved+=Math.abs(dx)+Math.abs(dy);
-  player.yaw-=dx*0.0045;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch-dy*0.0045));
+  /* 휴대전화 세로 화면의 터치는 시점이 더 빠르게 돌아감 */
+  const k=e.pointerType==='touch'&&window.innerHeight>window.innerWidth?0.0075:0.0045;
+  player.yaw-=dx*k;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch-dy*k));
 });
 function pointerEnd(e){
   const r=ptrs.get(e.pointerId);if(!r)return;
   ptrs.delete(e.pointerId);
   if(e.pointerType==='mouse')canvas.style.cursor='grab';
   if(r.role==='joy'){endJoy();return;}
-  if(e.type==='pointerup'&&state==='play'&&r.moved<8&&performance.now()-r.t<500){
+  if(e.type==='pointerup'&&state==='play'&&r.moved<(r.type==='touch'&&window.innerHeight>window.innerWidth?14:8)&&performance.now()-r.t<500){
     tryInteract(ndcOf(e.clientX,e.clientY));
   }
 }
