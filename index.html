@@ -2468,6 +2468,7 @@ function pushOutVisitors(){
 
 let hoverId=null;
 const tipEl=$('tip');
+let turnLeft=0,padBackHeld=false;   /* 뒤돌기: 남은 회전 각도 */
 function update(dt,t){
   if(auto&&state!=='play')stopAuto();      /* 대화·퀴즈 등이 열리면 자동찾기를 끝냄 */
   if(state==='play'){
@@ -2479,9 +2480,13 @@ function update(dt,t){
     if(keys.has('KeyA')||keys.has('ArrowLeft'))turn-=1;
     turn=Math.max(-1,Math.min(1,turn+pad.x));
     player.yaw-=turn*1.8*dt;
-    mz+=pad.y;
+    /* 컨트롤러 ▼(뒤로가기)는 뒤로 걷지 않고 누를 때마다 뒤를 돎 */
+    if(pad.y<0&&!padBackHeld)turnLeft=Math.PI;
+    padBackHeld=pad.y<0;
+    if(turnLeft>0){const st=Math.min(turnLeft,dt*7);player.yaw+=st;turnLeft-=st;}
+    mz+=Math.max(0,pad.y);
     mx+=joy.x;mz+=-joy.y;                    /* 세로 화면의 끌기 조작 */
-    if(auto){if(mx||mz||turn)stopAuto();else stepAuto(dt);}   /* 직접 조작하면 자동찾기를 멈춤 */
+    if(auto){if(mx||mz||turn||turnLeft>0)stopAuto();else stepAuto(dt);}   /* 직접 조작하면 자동찾기를 멈춤 */
     const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
     const speed=isRunPressed()?RUN_SPEED:WALK_SPEED;
     const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
