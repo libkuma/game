@@ -574,6 +574,27 @@ body.touch .h-land{display:inline}
 #pad .pk{background:rgba(255,255,255,.2);color:rgba(255,255,255,.92);text-shadow:0 0 3px rgba(0,0,0,.75);box-shadow:none}
 #pad .pk.mid::after{background:rgba(0,0,0,.2)}
 #pad .pk.on{background:rgba(60,201,184,.65);color:#04201c;text-shadow:none}
+/* ---------- 방향키: 닌텐도 스위치 조이콘 같은 원형 스틱 ---------- */
+#pad{
+  background:radial-gradient(circle,rgba(10,16,20,.55) 0 58%,rgba(10,16,20,.3) 59% 100%);
+  border:2px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.06);
+}
+#pad .pad-cross{transform:none!important;inset:3%}
+#pad .pk{background:none;box-shadow:none;border-radius:0;color:rgba(255,255,255,.45);text-shadow:none;font-size:calc(var(--pad) * .11)}
+#pad .pk.mid{visibility:hidden}
+#pad .pk.up{align-items:start;padding-top:2%}
+#pad .pk.down{align-items:end;padding-bottom:2%}
+#pad .pk.left{justify-items:start;padding-left:2%}
+#pad .pk.right{justify-items:end;padding-right:2%}
+#pad .pk.on{background:none;color:var(--accent);text-shadow:0 0 6px rgba(60,201,184,.9)}
+#pad::after{
+  content:"";position:absolute;left:50%;top:50%;width:46%;height:46%;border-radius:50%;pointer-events:none;
+  transform:translate(calc(-50% + var(--kx,0) * var(--pad) * .17),calc(-50% + var(--ky,0) * var(--pad) * .17));
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.1) 0 30%,transparent 31%),radial-gradient(circle at 38% 32%,#6b747a,#2b3238 70%);
+  border:2px solid rgba(255,255,255,.4);box-shadow:0 3px 6px rgba(0,0,0,.5),inset 0 -3px 5px rgba(0,0,0,.35);
+  transition:transform .06s;
+}
 @media (prefers-reduced-motion:reduce){
   .book,.cover,.inner{transition-duration:.01s!important;transition-delay:0s!important}
 }
@@ -1726,7 +1747,9 @@ function setPad(x,y){
   pad.x=x;pad.y=y;
   const on={up:y>0,down:y<0,left:x<0,right:x>0};
   for(const d in on)padEl.querySelector('.pk.'+d).classList.toggle('on',on[d]);
-  padEl.firstElementChild.style.transform=x||y?'perspective(300px) rotateX('+(y*12)+'deg) rotateY('+(x*12)+'deg)':'';
+  /* 스틱 손잡이: 누른 방향으로 기울어짐 (대각선도 같은 거리) */
+  const len=Math.hypot(x,y)||1;
+  padEl.style.setProperty('--kx',(x/len).toFixed(3));padEl.style.setProperty('--ky',(-y/len).toFixed(3));
 }
 function setRun(v){runHeld=v;runEl.classList.toggle('on',v);}
 function resetPad(){padId=null;runId=null;setPad(0,0);setRun(false);}
