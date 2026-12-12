@@ -2483,7 +2483,7 @@ function update(dt,t){
     mx+=joy.x;mz+=-joy.y;                    /* 세로 화면의 끌기 조작 */
     if(auto){if(mx||mz||turn)stopAuto();else stepAuto(dt);}   /* 직접 조작하면 자동찾기를 멈춤 */
     const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
-    const speed=isRunPressed()?5.4:3.1;
+    const speed=(isRunPressed()?5.4:3.1)*MOVE_BOOST;   /* 이동 속도 배율 */
     const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
     const tvx=(-sy*mz+cy*mx)*speed,tvz=(-cy*mz-sy*mx)*speed;
     const k=Math.min(1,dt*10);
@@ -2565,6 +2565,7 @@ function update(dt,t){
 /* =====================================================
    자동찾기: 목록에서 아직 퀴즈를 풀지 않은 맨 위 도서 앞까지 최단거리로 걸어감
 ===================================================== */
+const MOVE_BOOST=1.7;     /* 걷기·달리기 속도: 기존의 1.7배 */
 const AUTO_SPEED=3.4;     /* 걷는 속도라서 사서 선생님이 쫓아오지 않음 */
 const AUTO_R=0.4;         /* 플레이어 몸(0.38)이 서가·책상 모서리에 걸리지 않는 여유 */
 let auto=null,autoGrid=null,autoPeople=[];   /* autoPeople: 길을 찾는 순간의 방문자 위치 */
