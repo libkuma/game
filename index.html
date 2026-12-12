@@ -562,13 +562,13 @@ body.touch .h-land{display:inline}
 @media (orientation:landscape) and (max-height:560px){
   :root{--mapw:96px}
   /* 펼친 목록은 방향키 위까지만 */
-  body.touch #mission:not(.closed) #mList{max-height:max(44px,calc(100vh - 186px));max-height:max(44px,calc(100dvh - 186px))}
+  body.touch #mission:not(.closed) #mList{max-height:max(0px,calc(100vh - 115px - clamp(112px,36vmin,150px) * 1.02));max-height:max(0px,calc(100dvh - 115px - clamp(112px,36vmin,150px) * 1.02))}
   body.touch #visitCol{top:calc(env(safe-area-inset-top,0px) + 103px)}
 }
 
 /* ---------- 방향키: 60% 크기, 뒤가 비치는 연한 색 ---------- */
 #pad{
-  --pad:calc(clamp(112px,36vmin,150px) * .6);
+  --pad:calc(clamp(112px,36vmin,150px) * 1.02);   /* 0.6배였던 크기의 1.7배 */
   background:rgba(8,20,25,.1);border:1.5px solid rgba(255,255,255,.3);
 }
 #pad .pk{background:rgba(255,255,255,.2);color:rgba(255,255,255,.92);text-shadow:0 0 3px rgba(0,0,0,.75);box-shadow:none}
