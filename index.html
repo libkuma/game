@@ -1810,7 +1810,7 @@ canvas.addEventListener('pointermove',function(e){
   if(r.role==='joy'){setJoy(e.clientX-joyO.x,e.clientY-joyO.y);return;}
   r.moved+=Math.abs(dx)+Math.abs(dy);
   /* 휴대전화 세로 화면의 터치는 시점이 더 빠르게 돌아감 */
-  const k=e.pointerType==='touch'&&window.innerHeight>window.innerWidth?0.0075:0.0045;
+  const k=e.pointerType==='touch'&&window.innerHeight>window.innerWidth?0.009:0.0045;
   player.yaw-=dx*k;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch-dy*k));
 });
 function pointerEnd(e){
